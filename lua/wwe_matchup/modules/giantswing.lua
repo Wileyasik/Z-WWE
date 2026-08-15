@@ -31,7 +31,7 @@ WWE.RegisterMove("giantswing", {
             WWE.StandUp(ply)
             ragT.WWE_FakeVel = Vector(0, 0, 351)
         end)
-        timer.Simple(dur-1.3, function()
+        timer.Simple(dur-0.7, function()
             local anmT = IsValid(ragT) and ragT.AnimModule
             if IsValid(anmT) then anmT:Remove() end
         end)
@@ -41,6 +41,6 @@ WWE.RegisterMove("giantswing", {
                 return
             end
         end)
-        timer.Simple(15, function() ragT.WWE_FakeVel = Vector(0, 0, 0) end)
+        timer.Simple(25, function() ragT.WWE_FakeVel = Vector(0, 0, 0) end)
     end,
 })

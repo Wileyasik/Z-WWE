@@ -3,15 +3,10 @@ local CFG = {
     TARGET_MODEL   = "models/dyinglight/bsmodimations_zombie_template.mdl",
     COOLDOWN       = 8,
     RATE           = 1.2,
-    -- per-sequence: sounds (time, path) + the moment the damaging strike lands
     SEQS = {
         dyli_front1 = {
             sound = { { 0.2, "dyli_sfx/dlkm_elbow1.wav" }, { 1.0, "dyli_sfx/dlkm_elbow2.wav" } },
             hitTime = 1.3,
-        },
-        dyli_front2 = {
-            sound = { { 0.2, "dyli_sfx/dlkm_knee1.wav" }, { 0.8, "dyli_sfx/dlkm_knee" .. math.random(2, 3) .. ".wav" } },
-            hitTime = 1.0,
         },
         dyli_front3 = {
             sound = { { 0.3, "dyli_sfx/dlkm_twist1.wav" }, { 1.5, "dyli_sfx/dlkm_twist2.wav" } },
@@ -30,7 +25,7 @@ WWE.RegisterMove("mw_dyli_front", {
     Execute = function(ply, target)
         local toPly = (ply:GetPos() - target:GetPos()):GetNormalized()
         if target:GetForward():Dot(toPly) <= 0 then
-            ply:ChatPrint("[Martial Artist] Dying Light Front можно сделать только спереди.")
+            ply:ChatPrint(".")
             return false
         end
 
@@ -40,7 +35,7 @@ WWE.RegisterMove("mw_dyli_front", {
         local seqCfg = CFG.SEQS[seq]
 
         if not WWE.SeqExists(CFG.ATTACKER_MODEL, seq) or not WWE.SeqExists(CFG.TARGET_MODEL, seq) then
-            ply:ChatPrint("[Martial Artist] Анимация killmove не найдена на этой модели.")
+            ply:ChatPrint("no anim")
             return false
         end
 
@@ -48,8 +43,7 @@ WWE.RegisterMove("mw_dyli_front", {
         if dur <= 0 then dur = 1.6 end
         local effDur = math.max(0.1, dur / CFG.RATE)
 
-        -- the addon flips the victim 180deg so the front animation plays facing the
-        -- attacker; the attacker is placed in front of the flipped victim and faces them
+
         local targetAng = target:GetAngles() + Angle(0, 180, 0)
         local pos = target:GetPos() - targetAng:Forward() * 32
 
