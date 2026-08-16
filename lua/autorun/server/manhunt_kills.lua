@@ -68,8 +68,9 @@ local function famOf(name)
 	return string.match(name, "^(%a+)_") or "Bat"
 end
 
-local HEAVY = 2
+local HEAVY = 3
 local EXTRA = 0.15
+local EXEC_CD = 20		-- откат казней бравлера, сек
 
 local function costOf(ply, wep, k)
 	local per = (IsValid(wep) and wep.StaminaPrimary) or 10
@@ -77,7 +78,7 @@ local function costOf(ply, wep, k)
 
 	local org = ply.organism
 	local max = org and org.stamina and org.stamina.max
-	return max and math.min(cost, max * 0.6) or cost
+	return max and math.min(cost, max * 0.75) or cost
 end
 
 local function stamina(ply)
@@ -182,6 +183,75 @@ local function rustle(scene)
 	local snd, pitch = CLOTH[random(#CLOTH)], random(95, 105)
 	close(scene, snd, pitch)
 	sound.Play(snd, ent:GetPos() + Vector(0, 0, 40), 95, pitch, 1)
+end
+
+-- голоса жертв: painSounds из аддона judge. Подбор как в sv_phrases:
+-- пол через ThatPlyIsFemale, питч через VoicePitch, канал CHAN_VOICE.
+local VOICES = {
+	male = { "painSounds/bigPain1.mp3", "painSounds/bigPain2.mp3", "painSounds/bigPain3.mp3",
+		"painSounds/bigPain4.mp3", "painSounds/bigPain5.mp3", "painSounds/bigPain6.mp3", "painSounds/bigPain7.mp3" },
+	female = { "painSounds/bigFemalePain1.mp3", "painSounds/bigFemalePain2.mp3",
+		"painSounds/bigFemalePain3.mp3", "painSounds/bigFemalePain4.mp3" },
+	choke = { "painSounds/choking1.mp3", "painSounds/choking2.mp3", "painSounds/choking3.mp3",
+		"painSounds/choking4.mp3", "painSounds/choking5.mp3", "painSounds/choking6.mp3",
+		"painSounds/choking7.mp3", "painSounds/choking8.mp3", "painSounds/choking9.mp3",
+		"painSounds/choking10.mp3", "painSounds/choking11.mp3", "painSounds/choking12.mp3",
+		"painSounds/choking13.mp3", "painSounds/choking14.mp3" },
+	fiber = { "painSounds/fiberWire1.mp3", "painSounds/fiberWire2.mp3" }
+}
+
+local function voiceAt(scene, set, level, cutoff)
+	local v = scene.victim
+	if !IsValid(v) or !v:IsPlayer() then return end
+	if (v.MH_NextVoice or 0) > CurTime() then return end
+
+	local snd = validSound(set[random(#set)])
+	if !snd then return end
+
+	local pitch = math.Clamp((v.VoicePitch or 100) + random(-3, 3), 85, 115)
+	local ent = IsValid(scene.vbody) and scene.vbody or v
+	ent:EmitSound(snd, level or 80, pitch, 1, CHAN_VOICE)
+	close(scene, snd, pitch)
+
+	if cutoff then
+		timer.Simple(cutoff, function()
+			if IsValid(ent) then ent:StopSound(snd) end
+		end)
+	end
+
+	v.MH_NextVoice = CurTime() + 0.9
+end
+
+-- крик от удара; cutoff обрывает его (шею свернули - крик оборвался)
+local function scream(scene, cutoff)
+	local v = scene.victim
+	if !IsValid(v) or !v:IsPlayer() then return end
+
+	local set = (isfunction(ThatPlyIsFemale) and ThatPlyIsFemale(v)) and VOICES.female or VOICES.male
+	voiceAt(scene, set, 80, cutoff)
+end
+
+-- артериальный фонтан из раны
+local function jet(scene, bone, dur, scale)
+	local v = scene.victim
+	if !IsValid(v) then return end
+
+	local t = "mh_jet_" .. v:EntIndex()
+	timer.Create(t, 0.12, math.max(math.ceil(dur / 0.12), 1), function()
+		local ent = IsValid(scene.vbody) and scene.vbody or scene.victim
+		if !IsValid(ent) then return end
+
+		local b = ent:LookupBone("ValveBiped.Bip01_" .. (bone or "Neck1"))
+		local at = (b and ent:GetBonePosition(b)) or (ent:GetPos() + Vector(0, 0, 55))
+
+		local ed = EffectData()
+		ed:SetOrigin(at)
+		ed:SetNormal(Vector(random(-15, 15), random(-15, 15), 60):GetNormalized())
+		ed:SetScale(scale or 5)
+		ed:SetFlags(3)
+		util.Effect("BloodImpact", ed)
+	end)
+	scene.timers[#scene.timers + 1] = t
 end
 
 local NECK_SND = "bones/bone7.mp3"
@@ -697,6 +767,10 @@ hook.Add("PlayerDeath", "manhunt_kills_dead", function(ply)
 end)
 
 function MH.Play(killer, victim, name)
+	-- подроль traitor_brawler определяется в аддоне judge, казни доступны только ей
+	if killer.SubRole != "traitor_brawler" then return false, "only the brawler can do executions" end
+	if (killer.MH_ExecCD or 0) > CurTime() then return false, "execution is on cooldown (" .. math.ceil(killer.MH_ExecCD - CurTime()) .. "s)" end
+
 	local k = MH.Kills[name]
 	if !k then return false, "no such kill: " .. tostring(name) end
 	if live[killer] then return false, "already busy with someone" end
@@ -796,6 +870,8 @@ function MH.Play(killer, victim, name)
 	ka:HitsAt(marks, function(_, swing, bone, ev) thud(scene, swing, bone, ev) end)
 	if k.cloth then ka:ClothAt(k.cloth, function() rustle(scene) end) end
 
+	killer.MH_ExecCD = CurTime() + EXEC_CD
+
 	return true
 end
 
@@ -819,7 +895,7 @@ local function pick(ply, want)
 	end
 
 	if #set == 0 then
-		local fams = MH.ByWeapon[cls]
+		local fams = MH.ByWeapon[cls] or (MH.GuessFams and MH.GuessFams(cls))
 		if !fams then return nil, "you cannot finish anyone with that" end
 
 		for _, fam in ipairs(fams) do
@@ -842,6 +918,9 @@ local function pick(ply, want)
 
 	return set[random(#set)]
 end
+
+-- способность Бравлера в judge вызывает MH.PickKill
+MH.PickKill = pick
 
 local function aimAt(ply)
 	local function whois(e)

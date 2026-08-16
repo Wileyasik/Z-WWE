@@ -121,6 +121,20 @@ function WWE.StandUp(ply)
 	if IsValid(ply.FakeRagdoll) then hg.FakeUp(ply) end
 end
 
+function WWE.ThrowRagdoll(rag, velocity)
+	if not IsValid(rag) then return end
+
+	rag.WWE_FakeVel = velocity
+	for i = 0, rag:GetPhysicsObjectCount() - 1 do
+		local phys = rag:GetPhysicsObjectNum(i)
+		if IsValid(phys) then
+			phys:EnableMotion(true)
+			phys:SetVelocity(velocity)
+			phys:Wake()
+		end
+	end
+end
+
 -- Deal organism damage from a WWE move.
 -- The victim is ragdolled (FakeRagdoll) during the move; hitting the FakeRagdoll
 -- routes through the Homigrad damage hook straight to the player's organism.
@@ -140,6 +154,23 @@ function WWE.ApplyMoveDamage(target, attacker, amount, dmgtype)
 	dmgInfo:SetDamageType(dmgtype or DMG_CLUB)
 	dmgInfo:SetDamagePosition(rag:GetPos())
 	rag:TakeDamageInfo(dmgInfo)
+
+	-- Manhunt-style execution feedback: a dense body hit plus a quieter flesh layer.
+	local hitPos = rag:GetPos() + Vector(0, 0, 42)
+	local blunt = {
+		"physics/body/body_medium_impact_hard1.wav",
+		"physics/body/body_medium_impact_hard3.wav",
+		"physics/body/body_medium_impact_hard5.wav",
+		"physics/body/body_medium_impact_hard6.wav",
+	}
+	local flesh = {
+		"physics/flesh/flesh_squishy_impact_hard1.wav",
+		"physics/flesh/flesh_squishy_impact_hard2.wav",
+		"physics/flesh/flesh_squishy_impact_hard3.wav",
+		"physics/flesh/flesh_squishy_impact_hard4.wav",
+	}
+	sound.Play(blunt[math.random(#blunt)], hitPos, 85, math.random(94, 106), 1)
+	sound.Play(flesh[math.random(#flesh)], hitPos, 78, math.random(96, 108), 0.65)
 
 	-- Blunt (DMG_CLUB) barely registers pain through the standard path and
 	-- never triggers a pain scream, so guarantee the victim feels it directly.

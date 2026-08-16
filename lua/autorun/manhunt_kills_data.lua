@@ -60,6 +60,27 @@ MH.KillsFor = {
 	["weapon_hg_sledgehammer"] = { "Bat_Sneak_Attack4" },
 }
 
+--так будет лучше......
+local HEAVY_BLADE = "axe|scythe|labrys|sword|slayer|machete|chainsaw|spear|taiga|rebel"
+
+function MH.GuessFams(cls)
+	local wstore = weapons.GetStored(cls)
+	if cls != "weapon_hg_fists" and !(wstore and wstore.Category == "Weapons - Melee") then return end
+
+	if cls == "weapon_hg_fists" then return { "BlackJack", "Bat" } end
+
+	local low = string.lower(cls)
+	if string.find(low, "extinguisher") then return { "Bat", "Hammer" } end	-- огнетушитель бьют
+
+	if wstore and wstore.DamageType == DMG_SLASH then
+		if wstore.TwoHanded or string.find(low, HEAVY_BLADE) then return { "Cleaver", "IceAxe" } end
+		return { "Knife", "Cleaver" }
+	end
+
+	if wstore and wstore.TwoHanded then return { "Bat" } end
+	return { "BlackJack", "Hammer" }
+end
+
 MH.Grip = {
 	["Bat"] = { pos = Vector(3.86, -1.54, -2.13), ang = Angle(10.4, -171.3, 4.6) },
 	["BlackJack"] = { pos = Vector(3.48, -1.31, -9.13), ang = Angle(4.4, -124.6, -1.0) },

@@ -3,11 +3,12 @@ AddCSLuaFile("cl_init.lua")
 include("shared.lua")
 
 local SHADOW = {
-    secondstoarrive  = 0.004,
-    maxangular       = 3000,
-    maxangulardamp   = 1500,
-    maxspeed         = 1500,
-    maxspeeddamp     = 800,
+    secondstoarrive  = 0.012,
+    maxangular       = 1800,
+    maxangulardamp   = 600,
+    maxspeed         = 1000,
+    maxspeeddamp     = 400,
+    dampfactor       = 0.8,
     teleportdistance = 0,
 }
 
@@ -24,6 +25,8 @@ function ENT:Initialize()
     self:SetMoveType(MOVETYPE_NONE)
     self.Delta    = CurTime()
     self.CycleEnd = 1
+    self.PreviousBonePos = {}
+    self.BoneVelocity = {}
 end
 
 function ENT:Setup(rag, model, seq, opts)
@@ -86,9 +89,15 @@ function ENT:DriveRagdoll(rag, dt)
             filter = { self, rag },
             mask   = MASK_SOLID,
         })
-        -- только вертикальная преграда (стена) блокирует кость; пол не мешает
-        -- ногам отрабатывать анимацию
-        if tr.Hit and tr.HitNormal.z < 0.5 then continue end
+        -- Clamp against walls instead of dropping this bone's update completely.
+        -- Feet may still follow poses touching the floor.
+        if tr.Hit and tr.HitNormal.z < 0.5 then
+            pos = tr.HitPos + tr.HitNormal * 2
+        end
+
+        local previous = self.PreviousBonePos[i]
+        if previous then self.BoneVelocity[i] = (pos - previous) / math.max(dt, 0.001) end
+        self.PreviousBonePos[i] = pos
 
         phys:Wake()
         phys:ComputeShadowControl({
@@ -99,9 +108,26 @@ function ENT:DriveRagdoll(rag, dt)
             maxangulardamp   = SHADOW.maxangulardamp,
             maxspeed         = SHADOW.maxspeed,
             maxspeeddamp     = SHADOW.maxspeeddamp,
+            dampfactor       = SHADOW.dampfactor,
             teleportdistance = SHADOW.teleportdistance,
             deltatime        = dt,
         })
+    end
+end
+
+function ENT:OnRemove()
+    local rag = self.Ragdoll
+    if not IsValid(rag) then return end
+
+    for i = 0, rag:GetPhysicsObjectCount() - 1 do
+        local phys = rag:GetPhysicsObjectNum(i)
+        if IsValid(phys) then
+            phys:EnableMotion(true)
+            phys:Wake()
+            if self.BoneVelocity and self.BoneVelocity[i] then
+                phys:SetVelocity(self.BoneVelocity[i])
+            end
+        end
     end
 end
 

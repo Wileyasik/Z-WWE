@@ -24,8 +24,6 @@ local function RegisterMA(id, key, sound, opts)
             local dur = math.max(aDur, tDur)
             local effDur = math.max(0.1, dur - SKIP)
 
-            -- anchor the whole scene to the TARGET, not the attacker, so the victim
-            -- isn't dragged across the floor
             local originPos = target:GetPos()
             local originAng = Angle(0, target:EyeAngles().yaw, 0)
             ply:SetPos(originPos)
@@ -139,7 +137,7 @@ WWE.RegisterMove("mw_giantswing", {
                 local fwd = originAng:Forward()
                 fwd.z = 0
                 fwd:Normalize()
-                ragT.WWE_FakeVel = Vector(0, 0, 300) + fwd * 260
+                WWE.ThrowRagdoll(ragT, Vector(0, 0, 540) + fwd * 600)
             end
         end)
         timer.Simple(math.max(0.1, dur2 - 1.3), function()

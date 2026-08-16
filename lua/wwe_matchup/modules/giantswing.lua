@@ -29,7 +29,10 @@ WWE.RegisterMove("giantswing", {
         if IsValid(ragA) and IsValid(ragT) then constraint.NoCollide(ragA, ragT, 0, 0) end
         timer.Simple(dur-0.5, function()
             WWE.StandUp(ply)
-            ragT.WWE_FakeVel = Vector(0, 0, 351)
+            local fwd = originAng:Forward()
+            fwd.z = 0
+            fwd:Normalize()
+            WWE.ThrowRagdoll(ragT, Vector(0, 0, 540) + fwd * 600)
         end)
         timer.Simple(dur-0.7, function()
             local anmT = IsValid(ragT) and ragT.AnimModule

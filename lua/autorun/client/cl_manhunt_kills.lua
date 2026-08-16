@@ -54,7 +54,7 @@ local function gripOf(wep)
 	local class = wep:GetClass()
 	local own = MH.GripClass and MH.GripClass[class]
 
-	local fams = MH.ByWeapon and MH.ByWeapon[class]
+	local fams = (MH.ByWeapon and MH.ByWeapon[class]) or (MH.GuessFams and MH.GuessFams(class))
 	local fam = fams and fams[1]
 
 	if !fam then
