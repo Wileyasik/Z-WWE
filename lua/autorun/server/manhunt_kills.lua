@@ -337,15 +337,21 @@ local function wound(scene, bone)
 	local victim = scene.victim
 	if !IsValid(victim) or !victim.organism then return end
 
+	local org = victim.organism
 	local fam = famOf(scene.name)
 	local blade = BLADE[fam]
 
 	if !BLUNT_FAM[fam] and isfunction(hg.organism.AddWoundManual) then
-		hg.organism.AddWoundManual(victim, blade and random(30, 60) or random(4, 10),
+		hg.organism.AddWoundManual(victim, blade and random(60, 120) or random(15, 30),
 			vector_origin, angle_zero, "ValveBiped.Bip01_" .. bone, CurTime())
 	end
 
-	hurt(scene, blade and 12 or 18, blade and DMG_SLASH or DMG_CLUB, bone)
+	if org then
+		org.painadd = math.min((org.painadd or 0) + (blade and 12 or 20), 150)
+		org.shock = math.min((org.shock or 0) + (blade and 4 or 6), 95)
+	end
+
+	hurt(scene, blade and 25 or 35, blade and DMG_SLASH or DMG_CLUB, bone)
 end
 
 local EV = {}
@@ -741,7 +747,7 @@ local function finish(scene, kill)
 		local dmg = DamageInfo()
 		dmg:SetAttacker(IsValid(killer) and killer or game.GetWorld())
 		dmg:SetInflictor(IsValid(wep) and wep or (IsValid(killer) and killer or game.GetWorld()))
-		dmg:SetDamage(scene.doomed and 1000 or (blade and 60 or 90))
+		dmg:SetDamage(1000)
 		dmg:SetDamageType(blade and DMG_SLASH or DMG_CLUB)
 
 		local last = parts and parts[#parts] or "Neck1"

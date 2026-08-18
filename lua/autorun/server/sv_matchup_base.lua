@@ -121,20 +121,6 @@ function WWE.StandUp(ply)
 	if IsValid(ply.FakeRagdoll) then hg.FakeUp(ply) end
 end
 
-function WWE.ThrowRagdoll(rag, velocity)
-	if not IsValid(rag) then return end
-
-	rag.WWE_FakeVel = velocity
-	for i = 0, rag:GetPhysicsObjectCount() - 1 do
-		local phys = rag:GetPhysicsObjectNum(i)
-		if IsValid(phys) then
-			phys:EnableMotion(true)
-			phys:SetVelocity(velocity)
-			phys:Wake()
-		end
-	end
-end
-
 -- Deal organism damage from a WWE move.
 -- The victim is ragdolled (FakeRagdoll) during the move; hitting the FakeRagdoll
 -- routes through the Homigrad damage hook straight to the player's organism.
@@ -266,6 +252,7 @@ function WWE.RunMove(ply, name)
     if not IsValid(target) or target == ply then return false end
     if hg.GetCurrentCharacter(target):IsRagdoll() and not move.AllowDowned then return false end
     if not WWE.CanGrapple(target) then return false end
+    ply.WWE_LastTarget = target
 
     if move.Execute(ply, target) == false then return false end
 

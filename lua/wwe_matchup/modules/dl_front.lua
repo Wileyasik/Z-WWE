@@ -58,7 +58,7 @@ WWE.RegisterMove("mw_dyli_front", {
         end
 
         timer.Simple(math.min(seqCfg.hitTime / CFG.RATE, effDur - 0.1), function()
-            if IsValid(target) and target:Alive() then WWE.ApplyMoveDamage(target, ply, 45) end
+            if IsValid(target) and target:Alive() then WWE.ApplyMoveDamage(target, ply, 55) end
             local rag = IsValid(target) and target.FakeRagdoll or nil
             if IsValid(rag) then hg.BloodAt(rag, "ValveBiped.Bip01_Head1") end
         end)

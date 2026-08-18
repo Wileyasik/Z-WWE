@@ -47,7 +47,7 @@ WWE.RegisterMove("mw_necktrauma", {
         timer.Simple(math.max(0, effDur - 0.15), function()
             if not IsValid(ragT) then return end
             hg.BloodAt(ragT, "ValveBiped.Bip01_Head1")
-            WWE.ApplyMoveDamage(target, ply, 70)
+            WWE.ApplyMoveDamage(target, ply, 55)
         end)
 
         timer.Simple(math.max(0.1, effDur - 0.3), function() WWE.StandUp(ply) end)

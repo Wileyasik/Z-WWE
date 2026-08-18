@@ -50,7 +50,7 @@ WWE.RegisterMove("mw_suplex", {
             end
             if math.random() < 0.12 then hg.BreakNeck(ragT) end
         end)
-        timer.Simple(math.max(0, effDur - 0.15), function() WWE.ApplyMoveDamage(target, ply, 60) end)
+        timer.Simple(math.max(0, effDur - 0.15), function() WWE.ApplyMoveDamage(target, ply, 55) end)
         timer.Simple(math.max(0.1, effDur - 0.3), function() WWE.StandUp(ply) end)
 
         return true

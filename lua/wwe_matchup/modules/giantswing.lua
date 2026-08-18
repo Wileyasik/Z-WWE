@@ -32,7 +32,7 @@ WWE.RegisterMove("giantswing", {
             local fwd = originAng:Forward()
             fwd.z = 0
             fwd:Normalize()
-            WWE.ThrowRagdoll(ragT, Vector(0, 0, 540) + fwd * 600)
+            ragT.WWE_FakeVel = Vector(0, 0, 480) + fwd * 420
         end)
         timer.Simple(dur-0.7, function()
             local anmT = IsValid(ragT) and ragT.AnimModule
