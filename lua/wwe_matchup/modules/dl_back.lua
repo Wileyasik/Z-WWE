@@ -13,13 +13,13 @@ WWE.RegisterMove("dl_back", {
     Execute = function(ply, target)
         local toPly = (ply:GetPos() - target:GetPos()):GetNormalized()
         if target:GetForward():Dot(toPly) >= 0 then
-            ply:ChatPrint("[Martial Artist] Злом шеи можно сделать только со спины.")
+            ply:ChatPrint("")
             return false
         end
 
         local seq = CFG.SEQ
         if not WWE.SeqExists(CFG.ATTACKER_MODEL, seq) or not WWE.SeqExists(CFG.TARGET_MODEL, seq) then
-            ply:ChatPrint("[Martial Artist] Анимация killmove не найдена на этой модели.")
+            ply:ChatPrint("")
             return false
         end
         local dur = CFG.DURATION
